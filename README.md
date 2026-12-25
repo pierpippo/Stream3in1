@@ -1,5 +1,12 @@
 # Stream3in1 — 3-Mode BLE Controller for ESP32
 
+![Stream3in1 Project](cover_01.jpg)
+![Stream3in1 Project](cover_02.jpg)
+![Stream3in1 Project](cover_03.jpg)
+![Stream3in1 Project](cover_04.jpg)
+![Stream3in1 Project](wiring_diagram.jpg)
+
+
 [🇮🇹 Leggi la documentazione in Italiano](README_IT.md)
 
 **Stream3in1** is a 3-in-1 Bluetooth Low Energy (BLE) macro controller built on the **ESP32-WROOM-32 (CH340C)**, inspired by and expanded from the original [Streamo](https://github.com/VikVentor/streamo_resources) project by Ventoron. It adds a dedicated physical push-button to cycle sequentially through three operating modes using a single KY-040 rotary encoder and a 0.96" SSD1306 OLED display.
