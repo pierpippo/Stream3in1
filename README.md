@@ -1,9 +1,9 @@
 # Stream3in1 — 3-Mode BLE Controller for ESP32
 
-![Stream3in1 Project](cover01.jpg)
-![Stream3in1 Project](cover02.jpg)
-![Stream3in1 Project](cover03.jpg)
-![Stream3in1 Project](cover04.jpg)
+![Stream3in1 Project](Cover_01.jpg)
+![Stream3in1 Project](Cover_02.jpg)
+![Stream3in1 Project](Cover_03.jpg)
+![Stream3in1 Project](Cover_04.jpg)
 ![Stream3in1 Project](wiring_diagram.jpg)
 
 
