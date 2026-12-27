@@ -4,6 +4,8 @@
 
 **Stream3in1** is a DIY 3-in-1 Bluetooth Low Energy (BLE) macro controller built with an **ESP32-WROOM-32 (CH340C)**, a **0.96" I2C OLED display (SSD1306)**, a **KY-040 rotary encoder**, and a dedicated mode switch button.
 
+You don't need any additional software on your PC.
+
 *(Inspired by the original Streamo project by Ventoron, enhanced with interrupt-driven quadrature encoder reading, advanced debouncing, direct Web/App launch, and dedicated Audio/Media modes).*
 
 ---
