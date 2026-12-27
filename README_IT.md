@@ -7,6 +7,12 @@
 *(Ispirato al progetto originale Streamo di Ventoron, potenziato con lettura encoder tramite interrupt hardware, filtro anti-rimbalzo avanzato, avvio diretto Sito/App, mappatura tastiera Italiana e modalità Audio/Media).*
 
 ---
+## Project Gallery
+
+| | |
+| :---: | :---: |
+| ![Cover 01](Cover_01.jpg) | ![Cover 02](Cover_02.jpg) |
+| ![Cover 03](Cover_03.jpg) | ![Cover 04](Cover_04.jpg) |
 
 ## Schema dei Collegamenti (Cablaggio)
 
