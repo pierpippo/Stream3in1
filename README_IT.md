@@ -4,6 +4,8 @@
 
 **Stream3in1** è un controller Bluetooth Low Energy (BLE) 3-in-1 fai-da-te basato su **ESP32-WROOM-32 (CH340C)**, **display OLED I2C da 0.96" (SSD1306)**, **encoder rotativo KY-040** e un pulsante dedicato per il cambio modalità.
 
+Non necessita di nessun software addizionale installato sul vostro PC. Si collega tramite Bluetooth e si inizia ad utilizzare.
+
 *(Ispirato al progetto originale Streamo di Ventoron, potenziato con lettura encoder tramite interrupt hardware, filtro anti-rimbalzo avanzato, avvio diretto Sito/App, mappatura tastiera Italiana e modalità Audio/Media).*
 
 ---
