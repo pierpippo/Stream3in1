@@ -3,13 +3,13 @@
 
 struct App {
   const char* name;
-  const char* appCommand;   // Comando Win+R per applicazione locale
-  const char* siteCommand;  // URL web alternativo
+  const char* appCommand;   // Win+R app command (Long press)
+  const char* siteCommand;  // URL (Short press)
 };
 
 App apps[] = {
   {"Spotify", "spotify:", "https://open.spotify.com"},
-  {"YouTube", "youtube:", "https://www.youtube.com"},
+  {"YouTube", "https://www.youtube.com", "https://www.youtube.com"},
   {"ChatGPT", "https://chatgpt.com", "https://chatgpt.com"},
   {"Discord", "discord:", "https://discord.com"},
   {"Gmail", "https://mail.google.com", "https://mail.google.com"},

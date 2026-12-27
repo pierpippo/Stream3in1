@@ -1,6 +1,4 @@
-/* Stream3in1 - 3 Modes (Dynamic Badges) + Direct Web/App Launch + US Layout + Debounce
- * Based on the original Streamo project by Ventoron
- */
+/* Stream3in1 (ENG) - Interrupt-Driven Encoder + Advanced Debounce + US Keyboard Layout */
 #include <BleKeyboard.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -22,27 +20,56 @@ const int swPin  = 25;
 // Mode Switch Button Pin
 const int modePin = 26;
 
-// Mode Management: 0 = APPS, 1 = VOLUME, 2 = VIDEO
+// Interrupt-Driven Encoder State Machine Variables
+volatile int encoderTicks = 0;
+volatile uint8_t oldAB = 3;
+volatile unsigned long lastISRRotateTime = 0;
+const int8_t encStates[] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
+
+// Modes: 0 = APPS, 1 = AUDIO, 2 = MEDIA
 int currentMode = 0;
 bool lastModeButtonState = HIGH;
 unsigned long lastModeDebounceTime = 0;
-const unsigned long debounceDelay = 200;
+const unsigned long modeDebounceDelay = 200;
 
 int currentIndex = 0;
-int lastCLKState = HIGH;
-unsigned long lastRotateTime = 0;
 
-bool buttonPressed = false;
+// Advanced Switch Debounce
+bool swStableState = HIGH;
+bool swLastReading = HIGH;
+unsigned long swLastDebounceTime = 0;
+const unsigned long swDebounceDelay = 45;
+
+bool buttonActive = false;
 bool longPressTriggered = false;
 unsigned long pressStartTime = 0;
-const unsigned long minPressTime = 60;    // Ignore glitches under 60 ms during rotation
-const unsigned long longPressTime = 1200; // 1.2 seconds hold to launch local App
+const unsigned long longPressTime = 1200;
 
-// Send characters with slight pacing for standard US English keyboard layout
+void IRAM_ATTR readEncoderISR() {
+  oldAB <<= 2;
+  if (digitalRead(clkPin)) oldAB |= 0x02;
+  if (digitalRead(dtPin))  oldAB |= 0x01;
+
+  int8_t step = encStates[(oldAB & 0x0f)];
+  if (step != 0) {
+    static int8_t subSteps = 0;
+    subSteps += step;
+    lastISRRotateTime = millis();
+
+    if (subSteps >= 4) {
+      encoderTicks++;
+      subSteps = 0;
+    } else if (subSteps <= -4) {
+      encoderTicks--;
+      subSteps = 0;
+    }
+  }
+}
+
 void printStandardUS(const char* text) {
   for (int i = 0; text[i] != '\0'; i++) {
     bleKeyboard.write(text[i]);
-    delay(15);
+    delay(20);
   }
 }
 
@@ -54,24 +81,19 @@ void updateDisplay(const char* mainText, const char* bottomBadge = "") {
   int16_t bx1, by1;
   uint16_t bw, bh;
 
-  // Dynamic positioning of the active mode indicator on the top bar
   if (currentMode == 0) {
-    // [APPS] on the LEFT
     display.setCursor(2, 0);
     display.println("[APPS]");
   } else if (currentMode == 1) {
-    // [AUDIO] in the CENTER
     display.getTextBounds("[AUDIO]", 0, 0, &bx1, &by1, &bw, &bh);
     display.setCursor((SCREEN_WIDTH - bw) / 2, 0);
     display.println("[AUDIO]");
   } else if (currentMode == 2) {
-    // [MEDIA] on the RIGHT
     display.getTextBounds("[MEDIA]", 0, 0, &bx1, &by1, &bw, &bh);
     display.setCursor(SCREEN_WIDTH - bw - 2, 0);
     display.println("[MEDIA]");
   }
 
-  // Optional action indicator (WEB / APP) at bottom-left
   if (strlen(bottomBadge) > 0) {
     display.setTextSize(1);
     display.setCursor(2, SCREEN_HEIGHT - 8);
@@ -122,9 +144,9 @@ void launchTarget(int idx, bool openApp) {
   if (!bleKeyboard.isConnected()) return;
 
   if (openApp) {
-    updateDisplay("Launching...", "APP");
+    updateDisplay("Starting App...", "APP");
   } else {
-    updateDisplay("Opening...", "WEB");
+    updateDisplay("Opening Site...", "WEB");
   }
 
   bleKeyboard.press(KEY_LEFT_GUI);
@@ -139,7 +161,7 @@ void launchTarget(int idx, bool openApp) {
     printStandardUS(apps[idx].siteCommand);
   }
 
-  delay(100);
+  delay(150);
   bleKeyboard.write(KEY_RETURN);
   delay(500);
   updateDisplay(apps[idx].name);
@@ -154,6 +176,7 @@ void setup() {
   delay(2000);
 
   Wire.begin(21, 22);
+  Wire.setClock(400000);
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) while (1);
 
   pinMode(clkPin, INPUT_PULLUP);
@@ -161,97 +184,108 @@ void setup() {
   pinMode(swPin, INPUT_PULLUP);
   pinMode(modePin, INPUT_PULLUP);
 
+  attachInterrupt(digitalPinToInterrupt(clkPin), readEncoderISR, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(dtPin), readEncoderISR, CHANGE);
+
   showCurrentModeScreen();
 }
 
 void loop() {
   if (!bleKeyboard.isConnected()) return;
 
-  // 1. Mode switch button (Pin 26)
   bool currentModeBtn = digitalRead(modePin);
-  if (currentModeBtn == LOW && lastModeButtonState == HIGH && (millis() - lastModeDebounceTime) > debounceDelay) {
+  if (currentModeBtn == LOW && lastModeButtonState == HIGH && (millis() - lastModeDebounceTime) > modeDebounceDelay) {
     lastModeDebounceTime = millis();
     currentMode = (currentMode + 1) % 3;
     showCurrentModeScreen();
   }
   lastModeButtonState = currentModeBtn;
 
-  // 2. Rotary encoder rotation
-  int clkState = digitalRead(clkPin);
-  if (clkState != lastCLKState) {
-    if (clkState == LOW) {
-      lastRotateTime = millis();
-      bool clockwise = (digitalRead(dtPin) != clkState);
+  int ticks = 0;
+  noInterrupts();
+  if (encoderTicks != 0) {
+    ticks = encoderTicks;
+    encoderTicks = 0;
+  }
+  interrupts();
 
+  if (ticks != 0) {
+    buttonActive = false;
+
+    int steps = abs(ticks);
+    bool clockwise = (ticks > 0);
+
+    for (int i = 0; i < steps; i++) {
       if (currentMode == 0) {
         if (clockwise) currentIndex++;
         else currentIndex--;
 
         if (currentIndex >= totalApps) currentIndex = 0;
         if (currentIndex < 0) currentIndex = totalApps - 1;
-        updateDisplay(apps[currentIndex].name);
 
       } else if (currentMode == 1) {
-        if (clockwise) {
-          bleKeyboard.write(KEY_MEDIA_VOLUME_UP);
-          updateDisplay("VOL +");
-        } else {
-          bleKeyboard.write(KEY_MEDIA_VOLUME_DOWN);
-          updateDisplay("VOL -");
-        }
+        if (clockwise) bleKeyboard.write(KEY_MEDIA_VOLUME_UP);
+        else bleKeyboard.write(KEY_MEDIA_VOLUME_DOWN);
+        delay(10);
 
       } else if (currentMode == 2) {
-        if (clockwise) {
-          bleKeyboard.write(KEY_RIGHT_ARROW);
-          updateDisplay("FORWARD >>");
-        } else {
-          bleKeyboard.write(KEY_LEFT_ARROW);
-          updateDisplay("<< BACK");
-        }
+        if (clockwise) bleKeyboard.write(KEY_RIGHT_ARROW);
+        else bleKeyboard.write(KEY_LEFT_ARROW);
+        delay(10);
       }
     }
-  }
-  lastCLKState = clkState;
 
-  // 3. Encoder push switch (Pin 25) - Ignore bounce immediately after rotation
-  if (millis() - lastRotateTime < 100) {
-    buttonPressed = false;
+    if (currentMode == 0) {
+      updateDisplay(apps[currentIndex].name);
+    } else if (currentMode == 1) {
+      updateDisplay(clockwise ? "VOL +" : "VOL -");
+    } else if (currentMode == 2) {
+      updateDisplay(clockwise ? "FORWARD >>" : "<< REWIND");
+    }
+  }
+
+  if (millis() - lastISRRotateTime < 150) {
+    swStableState = HIGH;
+    swLastReading = HIGH;
+    buttonActive = false;
     return;
   }
 
-  bool swState = digitalRead(swPin) == LOW;
-
-  if (swState && !buttonPressed) {
-    buttonPressed = true;
-    longPressTriggered = false;
-    pressStartTime = millis();
+  bool reading = digitalRead(swPin);
+  if (reading != swLastReading) {
+    swLastDebounceTime = millis();
   }
+  swLastReading = reading;
 
-  // Immediate trigger on long press in APPS mode
-  if (swState && buttonPressed && !longPressTriggered && currentMode == 0) {
-    if ((millis() - pressStartTime) >= longPressTime) {
-      longPressTriggered = true;
-      launchTarget(currentIndex, true); // Long press -> Launch local APP
+  if ((millis() - swLastDebounceTime) > swDebounceDelay) {
+    if (reading != swStableState) {
+      swStableState = reading;
+
+      if (swStableState == LOW) {
+        buttonActive = true;
+        longPressTriggered = false;
+        pressStartTime = millis();
+      } else if (swStableState == HIGH && buttonActive) {
+        buttonActive = false;
+        if (!longPressTriggered) {
+          if (currentMode == 0) {
+            launchTarget(currentIndex, false);
+          } else if (currentMode == 1) {
+            bleKeyboard.write(KEY_MEDIA_MUTE);
+            updateDisplay("MUTE / UNMUTE");
+          } else if (currentMode == 2) {
+            bleKeyboard.write(KEY_MEDIA_PLAY_PAUSE);
+            updateDisplay("PLAY / PAUSE");
+          }
+        }
+      }
     }
   }
 
-  // Button release
-  if (!swState && buttonPressed) {
-    unsigned long pressDuration = millis() - pressStartTime;
-    buttonPressed = false;
-
-    if (pressDuration >= minPressTime) {
-      if (currentMode == 0) {
-        if (!longPressTriggered) {
-          launchTarget(currentIndex, false); // Short press -> Open WEBSITE
-        }
-      } else if (currentMode == 1) {
-        bleKeyboard.write(KEY_MEDIA_MUTE);
-        updateDisplay("MUTE / UNMUTE");
-      } else if (currentMode == 2) {
-        bleKeyboard.write(KEY_MEDIA_PLAY_PAUSE);
-        updateDisplay("PLAY / PAUSE");
-      }
+  if (buttonActive && !longPressTriggered && currentMode == 0) {
+    if ((millis() - pressStartTime) >= longPressTime) {
+      longPressTriggered = true;
+      launchTarget(currentIndex, true);
     }
   }
 }
