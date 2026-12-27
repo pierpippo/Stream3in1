@@ -7,6 +7,12 @@
 *(Inspired by the original Streamo project by Ventoron, enhanced with interrupt-driven quadrature encoder reading, advanced debouncing, direct Web/App launch, and dedicated Audio/Media modes).*
 
 ---
+## Project Gallery
+
+| | |
+| :---: | :---: |
+| ![Cover 01](Cover_01.jpg) | ![Cover 02](Cover_02.jpg) |
+| ![Cover 03](Cover_03.jpg) | ![Cover 04](Cover_04.jpg) |
 
 ## Wiring Diagram
 
