@@ -65,6 +65,8 @@ Pressing the **Mode Button (GPIO 26)** cycles through the three modes. Each mode
 
 ---
 
+3D Printed parts:
+Available on makerworld: https://makerworld.com/it/models/3940968-diy-esp32-deck-volume-media-app-web-launcher#profileId-4587041
 ## License
 
 Released under the [MIT License](LICENSE) — Copyright (c) 2026 Pierpippo.
