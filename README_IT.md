@@ -65,6 +65,8 @@ Premendo il **Pulsante Modalità (GPIO 26)** si scorrono in sequenza le tre moda
 
 ---
 
+File da stampare in 3d:
+Disponibili su MakerWorld: https://makerworld.com/it/models/3940968-diy-esp32-deck-volume-media-app-web-launcher#profileId-4587041
 ## Licenza
 
 Rilasciato sotto [Licenza MIT](LICENSE) — Copyright (c) 2026 Pierpippo.
